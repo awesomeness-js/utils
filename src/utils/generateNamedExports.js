@@ -1,3 +1,5 @@
+import generateNamespaceCode from './generateNamespaceCode.js';
+
 export default function generateNamedExports({
 	flatExports,
 	exportRoots,
@@ -27,7 +29,9 @@ export default function generateNamedExports({
 
 		lines += '\n';
 
-		for (const [ groupName, members ] of Object.entries(nestedExports)) {
+		for (const [ groupName, group ] of Object.entries(nestedExports)) {
+
+			const members = Object.fromEntries(Object.entries(group).filter(([ k ]) => k !== 'importVarName' && k !== 'jsDocComment'));
 
 			if (dts) {
 
@@ -37,6 +41,18 @@ export default function generateNamedExports({
 
 				lines += `export declare const ${groupName}: {\n${fields}\n};\n\n`;
 			
+			} else if (group.importVarName) {
+
+				const code = generateNamespaceCode({
+					nsObj: group,
+					indentLevel: 0,
+					includeComments: false,
+					dts,
+					useTabs
+				});
+
+				lines += `export const ${groupName} = ${code};\n\n`;
+
 			} else {
 
 				const fields = Object.entries(members)

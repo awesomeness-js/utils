@@ -9,15 +9,28 @@ export default function generateNamespaceCode({
 	let indentStyle = useTabs ? '\t' : '    ';
 
 	const indent = indentStyle.repeat(indentLevel);
-	let lines = [ '{' ];
+	const selfFunction = nsObj.importVarName;
+	const children = {};
+
+	Object.keys(nsObj).forEach((key) => {
+
+		if (key !== 'importVarName' && key !== 'jsDocComment') {
+
+			children[key] = nsObj[key];
+
+		}
+
+	});
+
+	const body = [ '{' ];
 
 
-	for (const key in nsObj) {
+	for (const key in children) {
 
-		const value = nsObj[key];
+		const value = children[key];
 
 
-		if (typeof value === 'object' && value.hasOwnProperty('importVarName')) {
+		if (typeof value === 'object' && value.hasOwnProperty('importVarName') && Object.keys(value).every((childKey) => childKey === 'importVarName' || childKey === 'jsDocComment')) {
 
 			if (includeComments && value.jsDocComment) {
 
@@ -26,11 +39,11 @@ export default function generateNamespaceCode({
 					.map((line) => indent + indentStyle + line)
 					.join('\n');
 
-				lines.push(indentedComment);
+				body.push(indentedComment);
 			
 			}
 
-			lines.push(dts
+			body.push(dts
 				? `${indent}${indentStyle}${key}: typeof ${value.importVarName},`
 				: `${indent}${indentStyle}${key}: ${value.importVarName},`
 			);
@@ -44,14 +57,22 @@ export default function generateNamespaceCode({
 				dts
 			});
 
-			lines.push(`${indent}${indentStyle}${key}: ${nestedCode},`);
+			body.push(`${indent}${indentStyle}${key}: ${nestedCode},`);
 		
 		}
 	
 	}
 
-	lines.push(indent + '}');
+	body.push(indent + '}');
+
+	if (selfFunction) {
+
+		return dts
+			? `typeof ${selfFunction}`
+			: `Object.assign(${selfFunction}, ${body.join('\n')})`;
+
+	}
 	
-	return lines.join('\n');
+	return body.join('\n');
 
 }

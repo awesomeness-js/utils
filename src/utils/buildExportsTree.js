@@ -7,10 +7,12 @@ export default function buildExportsTree(fileDataList) {
 		parts, functionName, importVarName, jsDocComment 
 	}) => {
 
-		if (parts.length === 0) {
+		const isTopLevelIndex = parts.length === 1 && functionName === 'index';
+
+		if (parts.length === 0 || isTopLevelIndex) {
 
 			flatExports.push({
-				functionName,
+				functionName: isTopLevelIndex ? parts[0] : functionName,
 				importVarName,
 				jsDocComment 
 			});
@@ -30,14 +32,39 @@ export default function buildExportsTree(fileDataList) {
 				current = current[part];
 			
 			});
-			current[functionName] = {
-				importVarName,
-				jsDocComment 
-			};
+
+			if (functionName === 'index') {
+
+				current.importVarName = importVarName;
+				current.jsDocComment = jsDocComment;
+
+			} else {
+
+				current[functionName] = {
+					importVarName,
+					jsDocComment 
+				};
+
+			}
 		
 		}
 	
 	});
+
+	for (let i = flatExports.length - 1; i >= 0; i--) {
+
+		const flat = flatExports[i];
+
+		if (nestedExports[flat.functionName]) {
+
+			nestedExports[flat.functionName].importVarName = flat.importVarName;
+			nestedExports[flat.functionName].jsDocComment = flat.jsDocComment;
+			flatExports.splice(i, 1);
+
+		}
+
+	}
+
 	
 	return {
 		flatExports,
