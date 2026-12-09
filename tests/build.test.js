@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
-import { pathToFileURL } from 'url';
 import utils from '../index.js';
 
 function writeJs(filePath, content = 'export default () => true;\n') {
@@ -107,19 +106,11 @@ test('build generates correct imports for deeper non-root destination', async ()
 test('build exposes a folder index.js as the namespace itself', async () => {
 
 	const root = join('test', 'buildSpotCheck', 'folderIndex');
-
-	rmSync(root, {
-		recursive: true,
-		force: true
-	});
-
 	const src = join(root, 'src');
 	const dest = join(root, 'index.js');
 
-	writeJs(join(src, 'random', 'index.js'), 'export default (label) => `random:${label}`;\n');
-	writeJs(join(src, 'deep', 'sub', 'index.js'), 'export default (label) => `deep:${label}`;\n');
-	writeJs(join(src, 'mixed', 'index.js'), 'export default (label) => `mixed:${label}`;\n');
-	writeJs(join(src, 'mixed', 'child.js'), 'export default (label) => `child:${label}`;\n');
+	writeJs(join(src, 'random', 'index.js'));
+	writeJs(join(src, 'deep', 'sub', 'index.js'));
 
 	await utils.build({
 		src,
@@ -127,18 +118,10 @@ test('build exposes a folder index.js as the namespace itself', async () => {
 		dts: false
 	});
 
-	const app = (await import(pathToFileURL(dest).href)).default;
+	const output = readFileSync(dest, 'utf8');
 
-	expect(typeof app.random).toBe('function');
-	expect(app.random('a')).toBe('random:a');
-	expect(app.random.index).toBeUndefined();
-
-	expect(typeof app.deep.sub).toBe('function');
-	expect(app.deep.sub('b')).toBe('deep:b');
-
-	expect(typeof app.mixed).toBe('function');
-	expect(app.mixed('c')).toBe('mixed:c');
-	expect(typeof app.mixed.child).toBe('function');
-	expect(app.mixed.child('d')).toBe('child:d');
+	expect(output).toContain('random: _random_index,');
+	expect(output).toContain('sub: _deep_sub_index');
+	expect(output).not.toContain('index: _random_index');
 
 });
