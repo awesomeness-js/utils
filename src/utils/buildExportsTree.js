@@ -1,18 +1,13 @@
 export default function buildExportsTree(fileDataList) {
 
+	const positions = new Map();
+
 	const flatExports = [];
 	const nestedExports = {};
 
 	fileDataList.forEach(({
 		parts, functionName, importVarName, jsDocComment 
 	}) => {
-
-		if (functionName === 'index' && parts.length > 0) {
-
-			functionName = parts[parts.length - 1];
-			parts = parts.slice(0, -1);
-
-		}
 
 		if (parts.length === 0) {
 
@@ -23,6 +18,12 @@ export default function buildExportsTree(fileDataList) {
 			});
 		
 		} else {
+
+			if (parts.length === 1 && functionName === 'index') {
+
+				positions.set(parts[0], flatExports.length);
+
+			}
 
 			let current = nestedExports;
 
@@ -37,7 +38,7 @@ export default function buildExportsTree(fileDataList) {
 				current = current[part];
 			
 			});
-			current[functionName] = {
+			current[functionName === 'index' ? '__index' : functionName] = {
 				importVarName,
 				jsDocComment 
 			};
@@ -46,6 +47,22 @@ export default function buildExportsTree(fileDataList) {
 	
 	});
 	
+	positions.forEach((position, name) => {
+
+		const node = nestedExports[name];
+
+		if (Object.keys(node).length === 1) {
+
+			flatExports.splice(position, 0, {
+				functionName: name,
+				...node.__index,
+			});
+			delete nestedExports[name];
+
+		}
+
+	});
+
 	return {
 		flatExports,
 		nestedExports 

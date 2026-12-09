@@ -1,3 +1,5 @@
+import generateNamespaceCode from './generateNamespaceCode.js';
+
 export default function generateNamedExports({
 	flatExports,
 	exportRoots,
@@ -37,6 +39,16 @@ export default function generateNamedExports({
 
 				lines += `export declare const ${groupName}: {\n${fields}\n};\n\n`;
 			
+			} else if (members.__index) {
+
+				lines += `export const ${groupName} = ${generateNamespaceCode({
+					nsObj: members,
+					indentLevel: 0,
+					includeComments: false,
+					dts,
+					useTabs
+				})};\n\n`;
+
 			} else {
 
 				const fields = Object.entries(members)
