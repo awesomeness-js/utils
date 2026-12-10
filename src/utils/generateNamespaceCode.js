@@ -9,10 +9,17 @@ export default function generateNamespaceCode({
 	let indentStyle = useTabs ? '\t' : '    ';
 
 	const indent = indentStyle.repeat(indentLevel);
+	const indexExport = nsObj.__index;
 	let lines = [ '{' ];
 
 
 	for (const key in nsObj) {
+
+		if (key === '__index') {
+
+			continue;
+
+		}
 
 		const value = nsObj[key];
 
@@ -52,6 +59,23 @@ export default function generateNamespaceCode({
 
 	lines.push(indent + '}');
 	
+	if (indexExport) {
+
+		const body = lines.join('\n');
+		const children = Object.keys(nsObj).filter((key) => key !== '__index');
+
+		if (children.length === 0) {
+
+			return indexExport.importVarName;
+
+		}
+
+		return dts
+			? `typeof ${indexExport.importVarName} & ${body}`
+			: `Object.assign(${indexExport.importVarName}, ${body})`;
+
+	}
+
 	return lines.join('\n');
 
 }
